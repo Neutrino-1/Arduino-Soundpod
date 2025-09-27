@@ -1,0 +1,8 @@
+# Ignore test files and build artifacts
+test_pico2w.ino
+*.hex
+*.elf
+*.bin
+build/
+.vscode/
+*.tmp
