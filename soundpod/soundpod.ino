@@ -3,8 +3,15 @@
 #include <DFRobotDFPlayerMini.h>
 #include <U8g2lib.h>
 #include <Wire.h>
-#include <EEPROM.h>
+#ifdef ARDUINO_RASPBERRY_PI_PICO_2_W
+  #include <LittleFS.h>
+#else
+  #include <EEPROM.h>
+#endif
 #include "OneButton.h"
+
+// Target Hardware: Raspberry Pi Pico 2 W (RP2350)
+// Arduino Core: arduino-pico
 
 // 65 - Audio Settings Icon
 // 66 - Flash screen Spectrum 
@@ -35,9 +42,10 @@ extern const uint8_t soundpod_icon_pack_font[350] U8G2_FONT_SECTION("soundpod_ic
   "\11\62Q\210W$\314\222\5M\24\10!\221\23L\204\10\42&B\224\10QD\12A\201\0N\16\6"
   ")\221\23H\10\25\25\211\12\2\0O\13\4\61\221\23\344\301\20\61\1\0\0\0\4\377\377\0";
 
-const uint8_t leftButtonPin = 2;
-const uint8_t selectionButtonPin = 3;
-const uint8_t rightButtonPin = 4;
+// GPIO pin definitions for Raspberry Pi Pico 2 W
+const uint8_t leftButtonPin = 15;      // GPIO15
+const uint8_t selectionButtonPin = 14; // GPIO14  
+const uint8_t rightButtonPin = 13;     // GPIO13
 
 volatile uint8_t sMenuSelection = 2;
 volatile uint8_t selection = 1;
@@ -63,15 +71,66 @@ OneButton PreviousBTN(leftButtonPin, true);
 OneButton PlayBTN(selectionButtonPin, true);
 OneButton NextBTN(rightButtonPin, true);
 
-SoftwareSerial customSoftwareSerial(12,13);
+// DFPlayer communication via SoftwareSerial (GPIO pins for Pico 2 W)
+SoftwareSerial customSoftwareSerial(16, 17); // RX=GPIO16, TX=GPIO17
 DFRobotDFPlayerMini myDFPlayer;
 
 U8G2_SH1106_128X64_NONAME_1_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE);
 
+// Settings storage functions for cross-platform compatibility
+void writeSettings(uint8_t address, uint8_t value) {
+#ifdef ARDUINO_RASPBERRY_PI_PICO_2_W
+  File file = LittleFS.open("/settings.dat", "r+");
+  if (!file) {
+    file = LittleFS.open("/settings.dat", "w+");
+    // Initialize with default values
+    uint8_t defaults[3] = {20, 0, 1}; // volume=20, eq=0, file=1
+    file.write(defaults, 3);
+    file.close();
+    file = LittleFS.open("/settings.dat", "r+");
+  }
+  if (file && address < 3) {
+    file.seek(address);
+    file.write(value);
+  }
+  file.close();
+#else
+  EEPROM.write(address, value);
+#endif
+}
+
+uint8_t readSettings(uint8_t address) {
+#ifdef ARDUINO_RASPBERRY_PI_PICO_2_W
+  File file = LittleFS.open("/settings.dat", "r");
+  if (!file) {
+    // Return defaults if file doesn't exist
+    uint8_t defaults[3] = {20, 0, 1}; // volume=20, eq=0, file=1
+    return (address < 3) ? defaults[address] : 0;
+  }
+  if (address < 3) {
+    file.seek(address);
+    uint8_t value = file.read();
+    file.close();
+    return value;
+  }
+  file.close();
+  return 0;
+#else
+  return EEPROM.read(address);
+#endif
+}
+
 void setup(void) {
   
-  //being hardware serial for debugging
+  //begin hardware serial for debugging
   Serial.begin(9600);
+
+  // Initialize storage system
+#ifdef ARDUINO_RASPBERRY_PI_PICO_2_W
+  if (!LittleFS.begin()) {
+    Serial.println(F("LittleFS initialization failed!"));
+  }
+#endif
 
  // Initializing u8g2 library
   u8g2.begin();  
@@ -96,15 +155,15 @@ void setup(void) {
   if (!myDFPlayer.begin(customSoftwareSerial)) {  //Use softwareSerial to communicate with mp3.
     Serial.println(F("Please insert the SD card!")); 
   }
-  volume = EEPROM.read(0);
+  volume = readSettings(0);
   if(volume > 30)
   volume = 30;
   
-  eq     = EEPROM.read(1);
+  eq     = readSettings(1);
   if(eq > 5)
   eq = 5;
   
-  file   = EEPROM.read(2);
+  file   = readSettings(2);
   if(file >= 255)
   file = 1;
   

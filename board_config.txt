@@ -1,0 +1,37 @@
+Raspberry Pi Pico 2 W Configuration for Arduino IDE
+==================================================
+
+Board: Raspberry Pi Pico 2 W
+Core: arduino-pico (Earle F. Philhower, III)
+URL: https://github.com/earlephilhower/arduino-pico
+
+Installation Instructions:
+1. In Arduino IDE, go to File > Preferences
+2. Add this URL to Additional Board Manager URLs:
+   https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+3. Go to Tools > Board > Board Manager
+4. Search for "Raspberry Pi Pico/RP2040/RP2350" by Earle F. Philhower, III
+5. Install the latest version
+
+Board Settings:
+- Board: Raspberry Pi Pico 2 W (or generic RP2350)
+- Flash Size: 4MB (no FS) or 4MB (2MB FS) if using LittleFS
+- CPU Speed: 133 MHz (default) or 150 MHz
+- Optimize: Small (-Os)
+- USB Stack: Pico SDK
+
+GPIO Pin Assignments:
+- Left Button: GPIO15
+- Selection Button: GPIO14  
+- Right Button: GPIO13
+- DFPlayer RX: GPIO16
+- DFPlayer TX: GPIO17
+- I2C SDA: GPIO4 (default)
+- I2C SCL: GPIO5 (default)
+
+Required Libraries:
+- DFRobotDFPlayerMini (DFRobot)
+- U8g2lib (olikraus) 
+- OneButton (mathertel)
+
+Note: EEPROM functions are replaced with LittleFS for RP2350 compatibility.

@@ -62,7 +62,7 @@ void playButtonClicked()
          file--;
          if(!playing)
             playing = true;
-         EEPROM.write(2, file);
+         writeSettings(2, file);
         }
        }
        else if(selection == 2)
@@ -85,7 +85,7 @@ void playButtonClicked()
             myDFPlayer.next(); 
            if(!playing)
             playing = true;
-            EEPROM.write(2, file);
+            writeSettings(2, file);
        }
        else if(selection == 4)
        {
@@ -101,13 +101,13 @@ void playButtonClicked()
      {
          selection = 2;
          myDFPlayer.volume(volume);
-         EEPROM.write(0, volume);
+         writeSettings(0, volume);
      }
      else if(selection == 2)
      {
         selection = 4;
         myDFPlayer.EQ(eq);
-        EEPROM.write(1, eq);
+        writeSettings(1, eq);
      }
      else if(selection == 4)
      {

@@ -17,7 +17,7 @@ void updateDFplayer()
         if (file < filecounts) {
           file++;
           myDFPlayer.playFolder(folder, file);
-          EEPROM.write(2, file);
+          writeSettings(2, file);
           updateScreen = true;
         }
         break;
